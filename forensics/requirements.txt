@@ -10,3 +10,4 @@ pyyaml
 # insightface         # ArcFace
 # onnxruntime
 # faiss-cpu
+opencv-python-headless==4.13.0.92

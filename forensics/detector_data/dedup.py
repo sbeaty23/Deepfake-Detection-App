@@ -15,28 +15,41 @@ def exact_edges(df: pd.DataFrame):
 
 
 def phash_edges(df: pd.DataFrame, max_dist: int = 6, max_bucket: int = 5000):
-    """Pigeonhole LSH: 64-bit hash split into (max_dist+1) bands. Any pair within
-    max_dist differs in at most max_dist bands, so at least one band matches exactly."""
-    hashes = np.array([int(h, 16) if isinstance(h, str) else 0 for h in df["phash"]], dtype=np.uint64)
+    if not 0 <= max_dist < 64:
+        raise ValueError("Invalid perceptual hash distance")
+
+    hashes = []
+
+    for value in df["phash"]:
+        if not isinstance(value, str) or len(value) != 16:
+            raise ValueError(f"Invalid perceptual hash: {value}")
+
+        hashes.append(int(value, 16))
+
     n_bands = max_dist + 1
-    bounds = np.linspace(0, 64, n_bands + 1).astype(int)
-    seen, edges = set(), []
-    for b in range(n_bands):
-        lo, hi = bounds[b], bounds[b + 1]
-        mask = np.uint64((1 << (hi - lo)) - 1)
+    edges = set()
+
+    for band in range(n_bands):
+        lo = 64 * band // n_bands
+        hi = 64 * (band + 1) // n_bands
+        mask = (1 << (hi - lo)) - 1
+
         buckets = defaultdict(list)
-        for i, h in enumerate(hashes):
-            buckets[int((h >> np.uint64(lo)) & mask)].append(i)
+
+        for i, value in enumerate(hashes):
+            buckets[(value >> lo) & mask].append(i)
+
         for members in buckets.values():
-            if len(members) < 2 or len(members) > max_bucket:
-                continue  # oversized bucket = degenerate hash (e.g. flat images); skip
+            if len(members) > max_bucket:
+                raise ValueError(
+                    f"Oversized perceptual hash bucket: {len(members)}"
+                )
+
             for i, j in combinations(members, 2):
-                if (i, j) in seen:
-                    continue
-                seen.add((i, j))
-                if bin(int(hashes[i] ^ hashes[j])).count("1") <= max_dist:
-                    edges.append((i, j))
-    return edges
+                if (hashes[i] ^ hashes[j]).bit_count() <= max_dist:
+                    edges.add((i, j))
+
+    return sorted(edges)
 
 
 def embedding_edges(emb: np.ndarray, thr: float, k: int = 10):
