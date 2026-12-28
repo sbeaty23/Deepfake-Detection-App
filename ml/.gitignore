@@ -1,0 +1,79 @@
+
+# Datasets
+development/
+
+heldout/
+
+
+# Trained Models and Checkpoints
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+
+
+# Training Outputs
+training_history*.csv
+threshold_results*.csv
+threshold_analysis*.png
+logs/
+runs/
+outputs/
+results/
+wandb/
+
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment Variables and Secrets
+.env
+.env.*
+!.env.example
+secrets.json
+
+
+# IDE and Editor Files
+.vscode/
+.idea/
+.vs/
+
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary Files
+*.tmp
+*.log
+*.bak
+
+# Python Build Files
+build/
+dist/
+*.egg-info/
+
+# Allow the final production model
+!checkpoints/
+checkpoints/*
+!checkpoints/custom_cnn_v7.2_packaged.pth
+!checkpoints/best_custom_cnn_v7.2.pth
+!checkpoints/training_history_v7.2.csv
+!checkpoints/threshold_results_v7.2.csv
