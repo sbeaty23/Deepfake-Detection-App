@@ -1,11 +1,15 @@
 # Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
 
 # Environment variables and secrets
 .env
+
+# Locally stored uploads
+/storage/
 
 # React / Node
 node_modules/
