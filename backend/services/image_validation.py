@@ -11,9 +11,10 @@ MAX_DIMENSION = 6000
 MAX_PIXELS = 20_000_000
 
 ALLOWED_FORMATS = {
-    "image/jpeg": "JPEG",
-    "image/png": "PNG",
-    "image/webp": "WEBP",
+    # Preserve the endpoint's existing support for MPO declared as JPEG.
+    "image/jpeg": {"JPEG", "MPO"},
+    "image/png": {"PNG"},
+    "image/webp": {"WEBP"},
 }
 
 
@@ -56,7 +57,7 @@ def validate_image(upload: UploadFile) -> ValidatedImage:
             image_format = img.format
             width, height = img.size
 
-            if image_format != ALLOWED_FORMATS[upload.content_type]:
+            if image_format not in ALLOWED_FORMATS[upload.content_type]:
                 raise HTTPException(
                     status_code=400,
                     detail="Image content does not match its file type."
@@ -82,6 +83,7 @@ def validate_image(upload: UploadFile) -> ValidatedImage:
         UnidentifiedImageError,
         OSError,
         ValueError,
+        SyntaxError,  # Pillow raises this for invalid PNG chunk checksums.
         Image.DecompressionBombError,
     ) as exc:
         raise HTTPException(

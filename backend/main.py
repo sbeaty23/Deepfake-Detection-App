@@ -1,8 +1,14 @@
+import logging
+import os
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image, UnidentifiedImageError
-from io import BytesIO
+
+from services.image_storage import DEFAULT_STORAGE_ROOT, ImageStorage, ImageStorageError
+from services.image_validation import validate_image
+
+logger = logging.getLogger(__name__)
+image_storage = ImageStorage(os.getenv("IMAGE_STORAGE_ROOT") or DEFAULT_STORAGE_ROOT)
 
 app = FastAPI(title="Deepfake Detection API")
 
@@ -14,52 +20,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-MAX_FILE_SIZE = 5 * 1024 * 1024
-
-ALLOWED_TYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-}
-
 
 @app.post("/api/analyze")
-async def analyze_image(image: UploadFile = File(...)):
-    if image.content_type not in ALLOWED_TYPES:
-        raise HTTPException(
-            status_code=400,
-            detail="Only JPEG, PNG, and WebP images are allowed."
-        )
-
-    image_bytes = await image.read(MAX_FILE_SIZE + 1)
-
-    if not image_bytes:
-        raise HTTPException(
-            status_code=400,
-            detail="The uploaded file is empty."
-        )
-
-    if len(image_bytes) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="The image must be 5 MB or smaller."
-        )
-
+def analyze_image(image: UploadFile = File(...)):
+    # Validation and storage run in FastAPI's worker thread pool.
+    validated_image = validate_image(image)
     try:
-        with Image.open(BytesIO(image_bytes)) as img:
-            if img.format not in {"JPEG", "MPO", "PNG", "WEBP"}:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Unsupported image format."
-                )
-
-            img.verify()
-
-    except (UnidentifiedImageError, OSError, ValueError):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or corrupted image file."
-        )
+        image_storage.save(validated_image)
+    except ImageStorageError as exc:
+        logger.exception("Image storage failed.")
+        raise HTTPException(status_code=500, detail="Could not store the uploaded image.") from exc
 
     # TODO: the AI-image detection model should be here.
 
